@@ -1,0 +1,1048 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f6faf9" />
+    <title>Полевой штаб · CRM полевой работы</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+      crossorigin=""
+    />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="layout">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="logo">ПШ</div>
+          <div>
+            <p class="brand-title">Полевой штаб</p>
+            <p class="brand-sub">CRM управления кампанией</p>
+          </div>
+        </div>
+        <div class="sidebar-user">
+          <img src="https://i.pravatar.cc/100?img=12" alt="Аватар пользователя" />
+          <div>
+            <div class="name">Алексей Павлов</div>
+            <div class="role" id="sidebar-role-text">Администратор</div>
+            <div class="region">Область</div>
+          </div>
+        </div>
+        <div class="menu-group-title">Главное</div>
+        <nav class="menu">
+          <a class="menu-item active" href="#" data-view="dashboard" aria-current="page"><span class="mi">●</span> Дашборд</a>
+          <a class="menu-item" href="#" data-view="map"><span class="mi">◎</span> Карта</a>
+          <a class="menu-item" href="#" data-view="tasks"><span class="mi">▤</span> Задания</a>
+          <a class="menu-item" href="#" data-view="planning"><span class="mi">◍</span> Планы</a>
+          <a class="menu-item" href="#" data-view="users"><span class="mi">◉</span> Исполнители</a>
+          <a class="menu-item" href="#" data-view="checks"><span class="mi">◈</span> Проверки</a>
+          <a class="menu-item" href="#" data-view="messages"><span class="mi">◆</span> Поддержка</a>
+          <a class="menu-item" href="#" data-view="reports"><span class="mi">▥</span> Отчёты</a>
+        </nav>
+        <div class="menu-group-title">Команда и справочники</div>
+        <nav class="menu">
+          <a class="menu-item" href="#" data-view="org-users"><span class="mi">○</span> Пользователи</a>
+          <a class="menu-item" href="#" data-view="org-roles"><span class="mi">○</span> Роли</a>
+          <a class="menu-item" href="#" data-view="org-directories"><span class="mi">○</span> Справочники</a>
+        </nav>
+        <div class="sidebar-version">Версия 1.0.0</div>
+      </aside>
+
+      <main class="main">
+        <div id="global-loading" class="global-loading hidden" aria-live="polite">
+          <div class="global-loading-inner">
+            <span class="spinner" aria-hidden="true"></span>
+            <span>Загрузка…</span>
+          </div>
+        </div>
+
+        <section id="view-dashboard" class="view view-dashboard active">
+          <header class="dash-hero">
+            <div class="dash-hero__titles">
+              <h1 class="dash-hero__h">Дашборд</h1>
+              <p class="dash-hero__sub">Сводка за период: активность, карта отчётов и таблицы</p>
+            </div>
+            <div class="dash-hero__toolbar">
+              <div class="dash-period-segment" role="group" aria-label="Период дашборда">
+                <button type="button" class="dash-period-btn active" data-dash-period="day">День</button>
+                <button type="button" class="dash-period-btn" data-dash-period="week">Неделя</button>
+                <button type="button" class="dash-period-btn" data-dash-period="month">Месяц</button>
+              </div>
+              <input
+                id="dash-period-label"
+                class="dash-field dash-field--date"
+                type="text"
+                readonly
+                value=""
+                aria-label="Выбранный период на дашборде"
+              />
+              <select id="dash-region-select" class="dash-field dash-field--select" aria-label="Регион (демо)">
+                <option>Вся область</option>
+              </select>
+              <div id="session-meta" class="session-meta dash-session-meta"></div>
+              <a class="dash-export" href="/api/export.csv">
+                <span class="dash-export__ico" aria-hidden="true">↓</span>
+                Экспорт отчёта
+              </a>
+            </div>
+          </header>
+
+          <section class="dash-kpi-strip" id="kpi-grid"></section>
+
+          <section class="dash-mid-grid">
+            <article class="dash-panel dash-panel--map activity-map-panel">
+              <div class="activity-map-head">
+                <h3 class="dash-panel-title">КАРТА АКТИВНОСТИ</h3>
+                <div class="activity-map-inline-legend" role="note" aria-label="Легенда индекса активности">
+                  <span class="activity-grade activity-grade--high">Высокая</span>
+                  <span class="activity-grade activity-grade--mid">Средняя</span>
+                  <span class="activity-grade activity-grade--low">Низкая</span>
+                  <span class="activity-grade activity-grade--none">Нет данных</span>
+                </div>
+              </div>
+              <div class="activity-map-wrap">
+                <div id="activity-map" class="activity-map-canvas" aria-label="Карта активности за период"></div>
+                <div class="activity-map-legend" aria-hidden="true">
+                  <div class="aml-title">Индекс выполнения, %</div>
+                  <div class="aml-row"><span class="aml-dot aml-dot-high"></span><span>80-100%</span></div>
+                  <div class="aml-row"><span class="aml-dot aml-dot-mid"></span><span>60-79%</span></div>
+                  <div class="aml-row"><span class="aml-dot aml-dot-low"></span><span>40-59%</span></div>
+                  <div class="aml-row"><span class="aml-dot aml-dot-none"></span><span>0-39%</span></div>
+                </div>
+              </div>
+            </article>
+            <article class="dash-panel dash-panel--chart">
+              <div class="dash-panel-head">
+                <h3 id="trend-chart-title" class="dash-panel-title">ДИНАМИКА</h3>
+              </div>
+              <div class="dash-chart-host">
+                <canvas id="trend-chart"></canvas>
+              </div>
+            </article>
+            <article class="dash-panel dash-panel--plan">
+              <div class="dash-panel-head">
+                <h3 class="dash-panel-title">Выполнение плана</h3>
+              </div>
+              <div class="progress-list dash-progress-list">
+                <div class="progress-row plan-row-head">
+                  <span>Пикеты</span><strong id="plan-pickets">0%</strong>
+                </div>
+                <div class="bar"><div id="bar-pickets"></div></div>
+                <div class="progress-row plan-row-meta"><span></span><em id="plan-pickets-meta">План: 0</em></div>
+
+                <div class="progress-row plan-row-head">
+                  <span>Раздача АПМ</span><strong id="plan-apm">0%</strong>
+                </div>
+                <div class="bar"><div id="bar-apm"></div></div>
+                <div class="progress-row plan-row-meta"><span></span><em id="plan-apm-meta">План: 0</em></div>
+
+                <div class="progress-row plan-row-head">
+                  <span>Расклейка</span><strong id="plan-poster">0%</strong>
+                </div>
+                <div class="bar"><div id="bar-poster"></div></div>
+                <div class="progress-row plan-row-meta"><span></span><em id="plan-poster-meta">План: 0</em></div>
+
+                <div class="progress-row plan-row-head">
+                  <span>Малые дела</span><strong id="plan-small">0%</strong>
+                </div>
+                <div class="bar"><div id="bar-small"></div></div>
+                <div class="progress-row plan-row-meta"><span></span><em id="plan-small-meta">План: 0</em></div>
+
+                <div class="progress-row plan-row-head">
+                  <span>Раскидка по подъездам</span><strong id="plan-mailbox">0%</strong>
+                </div>
+                <div class="bar"><div id="bar-mailbox"></div></div>
+                <div class="progress-row plan-row-meta"><span></span><em id="plan-mailbox-meta">План: 0</em></div>
+
+                <div class="progress-row plan-row-head">
+                  <span>Сбор контактов</span><strong id="plan-contacts">0%</strong>
+                </div>
+                <div class="bar"><div id="bar-contacts"></div></div>
+                <div class="progress-row plan-row-meta"><span></span><em id="plan-contacts-meta">План: 0</em></div>
+              </div>
+            </article>
+          </section>
+
+          <section class="dash-bottom-band">
+            <section class="dash-mini-strip dash-mini-strip--ops" id="quick-kpi-strip"></section>
+          </section>
+
+          <section class="dash-reports-row dash-panel dash-panel--table">
+            <h3 class="dash-panel-title">Последние отчёты за период</h3>
+            <p class="panel-subhint dash-panel-hint">Клик по строке откроет раздел «Отчёты» с фильтром по статусу</p>
+            <div class="table-wrap dash-table-wrap">
+              <table class="dash-table">
+                <thead>
+                  <tr>
+                    <th>Исполнитель</th>
+                    <th>Точка</th>
+                    <th>Единиц</th>
+                    <th>Статус</th>
+                    <th>Время</th>
+                  </tr>
+                </thead>
+                <tbody id="reports-table-body"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="dash-tables-row">
+            <article class="dash-panel dash-panel--table">
+              <h3 class="dash-panel-title" id="top-activists-title">ТОП АКТИВИСТОВ</h3>
+              <p class="panel-subhint dash-panel-hint">За период по объёму зачтённых единиц</p>
+              <div class="table-wrap dash-table-wrap">
+                <table class="dash-table">
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>Активист</th>
+                      <th>Задач</th>
+                      <th>Объём</th>
+                      <th>Рейтинг</th>
+                    </tr>
+                  </thead>
+                  <tbody id="top-activists-body"></tbody>
+                </table>
+              </div>
+            </article>
+            <article class="dash-panel dash-panel--table">
+              <h3 class="dash-panel-title">НИЗКИЕ ПОКАЗАТЕЛИ ПО ТОЧКАМ</h3>
+              <p class="panel-subhint dash-panel-hint">Города и точки Вологодской области с отставанием по отчётам</p>
+              <div class="table-wrap dash-table-wrap">
+                <table class="dash-table">
+                  <thead>
+                    <tr>
+                      <th>Город / точка</th>
+                      <th>Индекс</th>
+                      <th>Проблема</th>
+                      <th>Активность</th>
+                    </tr>
+                  </thead>
+                  <tbody id="weak-points-body"></tbody>
+                </table>
+              </div>
+            </article>
+            <article class="dash-panel dash-panel--table">
+              <h3 class="dash-panel-title">ПОСЛЕДНИЕ НАРУШЕНИЯ</h3>
+              <p class="panel-subhint dash-panel-hint">Подозрительные и отклонённые отчёты</p>
+              <div class="table-wrap dash-table-wrap">
+                <table class="dash-table">
+                  <thead>
+                    <tr>
+                      <th>Активист</th>
+                      <th>Тип</th>
+                      <th>Время</th>
+                      <th>Статус</th>
+                    </tr>
+                  </thead>
+                  <tbody id="incidents-body"></tbody>
+                </table>
+              </div>
+            </article>
+          </section>
+
+        </section>
+
+        <section id="view-tasks" class="view">
+          <header class="topbar tasks-view-topbar">
+            <div class="tasks-view-intro">
+              <h1>Задания</h1>
+              <p class="panel-subhint tasks-view-hint">
+                Создайте смену: заполните форму, укажите точку или зону на карте, затем <strong>Сохранить</strong>. Верхний календарь меняет только <strong>сводку по дню</strong>; сами задания сохраняются в общий список и на карту.
+              </p>
+            </div>
+          </header>
+
+          <div class="tasks-quick-bar">
+            <label class="tasks-quick-nav-label">
+              Перейти к типу задания
+              <select id="tasks-jump-to" aria-label="Выберите тип задания в конструкторе">
+                <option value="">Выберите тип задания…</option>
+                <option value="task-panel-picket">Пикет — точки на карте</option>
+                <option value="task-panel-poster">Расклейка — контуры по числу исполнителей</option>
+                <option value="task-panel-apm">Раздача АПМ — точки на карте</option>
+                <option value="task-panel-mailbox">Раскидка — контуры территории на карте</option>
+                <option value="task-panel-small">Малые дела — точки на карте</option>
+                <option value="task-panel-contacts">Сбор контактов — территории на карте</option>
+              </select>
+            </label>
+          </div>
+
+          <section class="panel tasks-overview-panel">
+            <div class="tasks-calendar-head">
+              <div>
+                <h3>Сводка по календарю</h3>
+                <p id="tasks-calendar-caption" class="tasks-calendar-caption panel-subhint"></p>
+              </div>
+              <div class="calendar-nav" role="group" aria-label="Листание календаря">
+                <button type="button" id="tasks-cal-prev" class="tool-btn" aria-label="Предыдущая неделя">←</button>
+                <button type="button" id="tasks-cal-next" class="tool-btn" aria-label="Следующая неделя">→</button>
+              </div>
+            </div>
+            <div class="tasks-calendar-strip" id="tasks-calendar-strip"></div>
+            <div class="tasks-kpis" id="tasks-kpis"></div>
+            <p id="tasks-kpis-breakdown" class="tasks-kpis-breakdown" aria-live="polite"></p>
+          </section>
+
+          <section class="task-stack">
+            <article id="task-panel-picket" class="panel task-panel" data-task-kind="picket" data-collapsible="closed">
+              <button
+                type="button"
+                class="task-panel-head"
+                data-collapse-trigger
+                aria-expanded="false"
+                aria-controls="task-panel-picket-body"
+                id="task-panel-picket-trigger"
+              >
+                <span class="task-panel-heading-inner">
+                  <span class="task-kind-dot task-kind-picket" aria-hidden="true"></span>
+                  <span class="task-panel-title-group">
+                    <span class="task-panel-title-text">Пикет</span>
+                    <span class="task-panel-title-meta">точки по числу исполнителей</span>
+                  </span>
+                </span>
+                <span class="task-panel-arrow" aria-hidden="true">▾</span>
+              </button>
+              <div id="task-panel-picket-body" class="task-panel-content task-builder-grid" role="region" aria-labelledby="task-panel-picket-trigger">
+                <p class="panel-hint task-panel-lead">
+                  Укажите выплату за выход и объём. На карте справа отметьте <strong>по одной точке на каждого исполнителя</strong> — число точек должно совпадать с лимитом исполнителей. Итог по буклетам делится между точками поровну (с округлением).
+                </p>
+                <form id="picket-form" class="task-form">
+                  <label>Название задания <input id="picket-title" required minlength="3" value="Пикет в Вологде" /></label>
+                  <label>Время начала <input id="picket-time-start" type="time" value="09:00" required /></label>
+                  <label>Время окончания <input id="picket-time-end" type="time" value="18:00" required /></label>
+                  <label>Оплата за выход (₽) <input id="picket-pay" type="number" min="1" step="1" value="500" required /></label>
+                  <label>Лимит исполнителей (= точек на карте) <input id="picket-workers" type="number" min="1" step="1" value="6" required /></label>
+                  <label>Сколько раздать буклетов (итого по смене) <input id="picket-booklets" type="number" min="1" step="1" value="300" required /></label>
+                  <div class="builder-tools">
+                    <button type="button" id="picket-clear-points" class="tool-btn danger">Очистить точки</button>
+                  </div>
+                  <div class="builder-stats" id="picket-stats" aria-live="polite"></div>
+                  <button type="submit" class="submit-btn">Сохранить пикет</button>
+                  <div id="picket-message" class="form-message" role="status"></div>
+                </form>
+                <div id="picket-map" aria-label="Карта расстановки точек пикета"></div>
+              </div>
+            </article>
+
+            <article id="task-panel-poster" class="panel task-panel" data-task-kind="poster" data-collapsible="closed">
+              <button
+                type="button"
+                class="task-panel-head"
+                data-collapse-trigger
+                aria-expanded="false"
+                aria-controls="task-panel-poster-body"
+                id="task-panel-poster-trigger"
+              >
+                <span class="task-panel-heading-inner">
+                  <span class="task-kind-dot task-kind-poster" aria-hidden="true"></span>
+                  <span class="task-panel-title-group">
+                    <span class="task-panel-title-text">Расклейка</span>
+                    <span class="task-panel-title-meta">отдельный контур на каждого исполнителя</span>
+                  </span>
+                </span>
+                <span class="task-panel-arrow" aria-hidden="true">▾</span>
+              </button>
+              <div id="task-panel-poster-body" class="task-panel-content" role="region" aria-labelledby="task-panel-poster-trigger">
+                <p class="panel-hint task-panel-lead">
+                  <strong>Сколько исполнителей — столько отдельных контуров района.</strong> Выберите номер зоны, кликами отметьте минимум <strong>3 вершины</strong> контура; переключитесь на следующую зону и повторите. План подъездов суммируется по всем контурам (оценка через OSM в пределах области).
+                </p>
+                <p class="panel-hint">
+                  Лимит исполнителей задаёт число независимых полигонов на карте. «Очистить текущую зону» — только выбранный контур; «Сбросить все контуры» — весь черновик.
+                </p>
+                <div class="task-builder-grid">
+                  <form id="poster-form" class="task-form">
+                    <label>Название задания <input id="poster-title" required minlength="3" value="Расклейка по району" /></label>
+                    <label>Цена за подъезд (₽) <input id="poster-price-entrance" type="number" min="1" step="1" value="25" required /></label>
+                    <label
+                      >Лимит исполнителей (= число контуров на карте)
+                      <input id="poster-workers" type="number" min="1" step="1" value="10" required
+                    /></label>
+                    <label class="task-label-full"
+                      >Редактируемая зона (контур для одного исполнителя)
+                      <select id="poster-active-zone" aria-label="Какую зону редактировать на карте"></select>
+                    </label>
+                    <div class="builder-tools">
+                      <button type="button" id="poster-clear-active-zone" class="tool-btn">Очистить текущую зону</button>
+                      <button type="button" id="poster-clear-all" class="tool-btn danger">Сбросить все контуры</button>
+                    </div>
+                    <div class="builder-stats" id="poster-stats" aria-live="polite"></div>
+                    <button type="submit" class="submit-btn">Сохранить расклейку</button>
+                    <div id="poster-message" class="form-message" role="status"></div>
+                  </form>
+                  <div id="poster-map" aria-label="Карта контуров расклейки по исполнителям"></div>
+                </div>
+              </div>
+            </article>
+
+            <article id="task-panel-apm" class="panel task-panel" data-task-kind="apm" data-collapsible="closed">
+              <button
+                type="button"
+                class="task-panel-head"
+                data-collapse-trigger
+                aria-expanded="false"
+                aria-controls="task-panel-apm-body"
+                id="task-panel-apm-trigger"
+              >
+                <span class="task-panel-heading-inner">
+                  <span class="task-kind-dot task-kind-apm" aria-hidden="true"></span>
+                  <span class="task-panel-title-group">
+                    <span class="task-panel-title-text">Раздача АПМ</span>
+                    <span class="task-panel-title-meta">точки на карте по числу исполнителей</span>
+                  </span>
+                </span>
+                <span class="task-panel-arrow" aria-hidden="true">▾</span>
+              </button>
+              <div id="task-panel-apm-body" class="task-panel-content task-builder-grid" role="region" aria-labelledby="task-panel-apm-trigger">
+                <p class="panel-hint task-panel-lead">
+                  <strong>Сколько исполнителей — столько точек раздачи на карте.</strong> Общий план АПМ делится между точками поровну (с округлением).
+                </p>
+                <form id="apm-form" class="task-form">
+                  <label>Название задания <input id="apm-title" required minlength="3" value="Раздача АПМ по точке" /></label>
+                  <label>Время начала <input id="apm-time-start" type="time" value="09:00" required /></label>
+                  <label>Время окончания <input id="apm-time-end" type="time" value="18:00" required /></label>
+                  <label>Тип АПМ <input id="apm-type" required value="Газета" /></label>
+                  <label>Цена за единицу (₽) <input id="apm-price" type="number" min="1" step="1" value="3" required /></label>
+                  <label>План АПМ (шт, итого) <input id="apm-units" type="number" min="1" step="1" value="1000" required /></label>
+                  <label>Лимит исполнителей (= точек на карте) <input id="apm-workers" type="number" min="1" step="1" value="10" required /></label>
+                  <div class="builder-tools">
+                    <button type="button" id="apm-clear-points" class="tool-btn danger">Очистить точки</button>
+                  </div>
+                  <div class="builder-stats" id="apm-stats" aria-live="polite"></div>
+                  <button type="submit" class="submit-btn">Сохранить раздачу АПМ</button>
+                  <div id="apm-message" class="form-message" role="status"></div>
+                </form>
+                <div id="apm-map" aria-label="Карта точек раздачи АПМ"></div>
+              </div>
+            </article>
+
+            <article id="task-panel-mailbox" class="panel task-panel" data-task-kind="mailbox" data-collapsible="closed">
+              <button
+                type="button"
+                class="task-panel-head"
+                data-collapse-trigger
+                aria-expanded="false"
+                aria-controls="task-panel-mailbox-body"
+                id="task-panel-mailbox-trigger"
+              >
+                <span class="task-panel-heading-inner">
+                  <span class="task-kind-dot task-kind-mailbox" aria-hidden="true"></span>
+                  <span class="task-panel-title-group">
+                    <span class="task-panel-title-text">Раскидка по подъездам</span>
+                    <span class="task-panel-title-meta">контуры территории по числу исполнителей</span>
+                  </span>
+                </span>
+                <span class="task-panel-arrow" aria-hidden="true">▾</span>
+              </button>
+              <div id="task-panel-mailbox-body" class="task-panel-content task-builder-grid" role="region" aria-labelledby="task-panel-mailbox-trigger">
+                <p class="panel-hint task-panel-lead">
+                  Общий план (<strong>подъезды × АПМ на подъезд</strong>) распределяется между исполнителями пропорционально числу подъездов в нарисованной территории. <strong>Сколько исполнителей — столько отдельных контуров</strong> на карте (каждый минимум из 3 точек).
+                </p>
+                <form id="mailbox-form" class="task-form">
+                  <label>Название задания <input id="mailbox-title" required minlength="3" value="Раскидка по подъездам" /></label>
+                  <label>Подъездов (авто по контурам) <input id="mailbox-entrances" type="number" min="1" step="1" value="0" readonly /></label>
+                  <label>Квартир (оценка, авто) <input id="mailbox-apartments" type="number" min="1" step="1" value="0" readonly /></label>
+                  <label>АПМ на подъезд <input id="mailbox-units-per" type="number" min="1" step="1" value="30" required /></label>
+                  <label>Цена за подъезд (₽) <input id="mailbox-price" type="number" min="1" step="1" value="25" required /></label>
+                  <label>Лимит исполнителей (= число контуров на карте)
+                    <input id="mailbox-workers" type="number" min="1" step="1" value="12" required />
+                  </label>
+                  <label class="task-label-full">Редактируемая зона раскидки
+                    <select id="mailbox-active-zone" aria-label="Какой контур редактировать"></select>
+                  </label>
+                  <div class="builder-tools">
+                    <button type="button" id="mailbox-clear-active-zone" class="tool-btn">Очистить текущий контур</button>
+                    <button type="button" id="mailbox-clear-all" class="tool-btn danger">Сбросить все контуры</button>
+                  </div>
+                  <div class="builder-stats" id="mailbox-stats" aria-live="polite"></div>
+                  <button type="submit" class="submit-btn">Сохранить раскидку</button>
+                  <div id="mailbox-message" class="form-message" role="status"></div>
+                </form>
+                <div id="mailbox-map" aria-label="Карта контуров раскидки по подъездам"></div>
+              </div>
+            </article>
+
+            <article id="task-panel-small" class="panel task-panel" data-task-kind="small" data-collapsible="closed">
+              <button
+                type="button"
+                class="task-panel-head"
+                data-collapse-trigger
+                aria-expanded="false"
+                aria-controls="task-panel-small-body"
+                id="task-panel-small-trigger"
+              >
+                <span class="task-panel-heading-inner">
+                  <span class="task-kind-dot task-kind-small" aria-hidden="true"></span>
+                  <span class="task-panel-title-group">
+                    <span class="task-panel-title-text">Малые дела</span>
+                    <span class="task-panel-title-meta">зоны на карте по числу исполнителей</span>
+                  </span>
+                </span>
+                <span class="task-panel-arrow" aria-hidden="true">▾</span>
+              </button>
+              <div id="task-panel-small-body" class="task-panel-content task-builder-grid" role="region" aria-labelledby="task-panel-small-trigger">
+                <p class="panel-hint task-panel-lead">
+                  Фикс за пакет задач: на карте отметьте <strong>по одной зоне на каждого исполнителя</strong>. Число задач в пакете делится между зонами поровну (с округлением).
+                </p>
+                <form id="small-form" class="task-form">
+                  <label>Название задания <input id="small-title" required minlength="3" value="Малые дела по району" /></label>
+                  <label class="task-label-full">Что делаем (для координаторов)
+                    <textarea id="small-desc" rows="3" required>Проверка стендов, фото до/после</textarea>
+                  </label>
+                  <label>Фикс-оплата за пакет (₽) <input id="small-price" type="number" min="1" step="1" value="500" required /></label>
+                  <label>Количество задач в пакете (итого) <input id="small-count" type="number" min="1" step="1" value="20" required /></label>
+                  <label>Лимит исполнителей (= точек на карте) <input id="small-workers" type="number" min="1" step="1" value="8" required /></label>
+                  <div class="builder-tools">
+                    <button type="button" id="small-clear-points" class="tool-btn danger">Очистить точки</button>
+                  </div>
+                  <div class="builder-stats" id="small-stats" aria-live="polite"></div>
+                  <button type="submit" class="submit-btn">Сохранить малые дела</button>
+                  <div id="small-message" class="form-message" role="status"></div>
+                </form>
+                <div id="small-map" aria-label="Карта зон малых дел"></div>
+              </div>
+            </article>
+
+            <article id="task-panel-contacts" class="panel task-panel" data-task-kind="contacts" data-collapsible="closed">
+              <button
+                type="button"
+                class="task-panel-head"
+                data-collapse-trigger
+                aria-expanded="false"
+                aria-controls="task-panel-contacts-body"
+                id="task-panel-contacts-trigger"
+              >
+                <span class="task-panel-heading-inner">
+                  <span class="task-kind-dot task-kind-contacts" aria-hidden="true"></span>
+                  <span class="task-panel-title-group">
+                    <span class="task-panel-title-text">Сбор контактов</span>
+                    <span class="task-panel-title-meta">территории на карте по числу исполнителей</span>
+                  </span>
+                </span>
+                <span class="task-panel-arrow" aria-hidden="true">▾</span>
+              </button>
+              <div id="task-panel-contacts-body" class="task-panel-content task-builder-grid" role="region" aria-labelledby="task-panel-contacts-trigger">
+                <p class="panel-hint task-panel-lead">
+                  Итог по контактам делится между исполнителями пропорционально площади выделенной территории. <strong>Сколько исполнителей — столько отдельных контуров</strong> на карте (каждый минимум из 3 точек): это участки сбора контактов.
+                </p>
+                <form id="contacts-form" class="task-form">
+                  <label>Название задания <input id="contacts-title" required minlength="3" value="Сбор контактов на точке" /></label>
+                  <label>Время начала <input id="contacts-time-start" type="time" value="09:00" required /></label>
+                  <label>Время окончания <input id="contacts-time-end" type="time" value="18:00" required /></label>
+                  <label>Цель (контактов, итого) <input id="contacts-target" type="number" min="1" step="1" value="150" required /></label>
+                  <label>Оплата за контакт (₽) <input id="contacts-price" type="number" min="1" step="1" value="40" required /></label>
+                  <label>Лимит исполнителей (= число контуров на карте)
+                    <input id="contacts-workers" type="number" min="1" step="1" value="6" required />
+                  </label>
+                  <label class="task-label-full">Редактируемая территория сбора
+                    <select id="contacts-active-zone" aria-label="Какой контур редактировать"></select>
+                  </label>
+                  <div class="builder-tools">
+                    <button type="button" id="contacts-clear-active-zone" class="tool-btn">Очистить текущий контур</button>
+                    <button type="button" id="contacts-clear-all" class="tool-btn danger">Сбросить все территории</button>
+                  </div>
+                  <div class="builder-stats" id="contacts-stats" aria-live="polite"></div>
+                  <button type="submit" class="submit-btn">Сохранить сбор контактов</button>
+                  <div id="contacts-message" class="form-message" role="status"></div>
+                </form>
+                <div id="contacts-map" aria-label="Карта территорий сбора контактов"></div>
+              </div>
+            </article>
+          </section>
+        </section>
+
+        <section id="view-map" class="view">
+          <header class="topbar map-view-topbar">
+            <div class="map-view-intro">
+              <h1>Карта операций</h1>
+              <p class="panel-subhint map-view-hint">
+                Все задания и отчёты на одной карте: <strong>синие зоны и бирюзовые точки</strong> — план; <strong>цветные маркеры</strong> — отчёты (статус проверки). Слои и фильтр только меняют вид, данные на сервере не трогают.
+              </p>
+            </div>
+            <div class="map-view-actions">
+              <label class="operations-map-filter-label">
+                Тип задачи
+                <select id="operations-map-type-filter" aria-label="Фильтр типа задачи на карте">
+                  <option value="all">Все типы</option>
+                  <option value="picket">Пикет</option>
+                  <option value="apm_distribution">Раздача АПМ</option>
+                  <option value="mailbox_distribution">Раскидка по подъездам</option>
+                  <option value="poster_pasting">Расклейка</option>
+                  <option value="small_tasks">Малые дела</option>
+                  <option value="contacts_collection">Сбор контактов</option>
+                </select>
+              </label>
+              <label class="operations-map-filter-label">
+                Статус задания
+                <select id="operations-map-status-filter" aria-label="Фильтр статуса задания на карте">
+                  <option value="all">Все статусы</option>
+                  <option value="completed">Выполненные</option>
+                  <option value="on_review">На проверке</option>
+                  <option value="submitted">Сделанные</option>
+                  <option value="waiting_worker">Ждут работника</option>
+                </select>
+              </label>
+            </div>
+          </header>
+          <section class="map-layout">
+            <article class="panel operations-map-panel">
+              <div class="operations-map-toolbar" role="group" aria-label="Слои карты операций">
+                <label class="ops-layer-label"><input type="checkbox" id="ops-layer-zones" data-ops-layer="zones" checked /> Зоны</label>
+                <label class="ops-layer-label"><input type="checkbox" id="ops-layer-points" data-ops-layer="points" checked /> Точки</label>
+                <label class="ops-layer-label"><input type="checkbox" id="ops-layer-approved" data-ops-layer="approved" checked /> Зачтено</label>
+                <label class="ops-layer-label"><input type="checkbox" id="ops-layer-pending" data-ops-layer="pending" checked /> Модерация</label>
+                <label class="ops-layer-label"><input type="checkbox" id="ops-layer-rejected" data-ops-layer="rejected" checked /> Отклонено</label>
+                <button type="button" id="operations-map-fit" class="tool-btn operations-map-fit-btn">Вписать карту</button>
+              </div>
+              <div class="operations-map-wrap">
+                <div id="operations-map" class="operations-map-canvas" aria-label="Карта всех операций"></div>
+                <div class="operations-map-legend" aria-hidden="true">
+                  <div class="oml-title">Обозначения</div>
+                  <div class="oml-row"><span class="oml-swatch oml-zone"></span><span>Зона задания</span></div>
+                  <div class="oml-row"><span class="oml-swatch oml-point"></span><span>Плановая точка</span></div>
+                  <div class="oml-row"><span class="oml-swatch oml-approved"></span><span>Отчёт зачтён</span></div>
+                  <div class="oml-row"><span class="oml-swatch oml-pending"></span><span>На модерации</span></div>
+                  <div class="oml-row"><span class="oml-swatch oml-rejected"></span><span>Отклонён</span></div>
+                </div>
+              </div>
+            </article>
+            <article class="panel map-side-panel">
+              <h3>Показатели рядом с картой</h3>
+              <p class="panel-subhint map-side-hint">Обновляются при смене фильтра типа задания. Включение слоёв на карте на них не влияет.</p>
+              <div class="map-kpis" id="map-kpis"></div>
+              <h3 class="map-side-heading">Задания в списке</h3>
+              <p class="panel-subhint map-side-hint map-side-hint-secondary">До 12 позиций с учётом фильтра. Полный конструктор — в разделе «Задания».</p>
+              <div class="map-explain-list map-explain-scroll" id="map-explain-list"></div>
+            </article>
+          </section>
+        </section>
+
+        <section id="view-users" class="view">
+          <header class="topbar activists-topbar">
+            <div class="activists-intro">
+              <h1>Агитаторы</h1>
+              <p class="panel-subhint activists-intro-text">
+                Исполнители в поле: контакты и документы в карточке. Рейтинг считается по отчётам за всё время.
+              </p>
+            </div>
+            <div class="activists-toolbar">
+              <label class="activists-field">
+                <span class="activists-field-label">Поиск</span>
+                <input
+                  id="activists-search"
+                  type="search"
+                  autocomplete="off"
+                  placeholder="Имя, город, адрес, телефон, @telegram…"
+                />
+              </label>
+              <label class="activists-field">
+                <span class="activists-field-label">Кого показывать</span>
+                <select id="activists-role-filter">
+                  <option value="workers">Только исполнители</option>
+                  <option value="all">Все роли</option>
+                  <option value="staff">Команда (модераторы и админы)</option>
+                </select>
+              </label>
+            </div>
+          </header>
+
+          <section class="panel activists-stats-panel">
+            <div id="activists-summary-kpis" class="tasks-kpis activists-summary-kpis" aria-live="polite"></div>
+          </section>
+
+          <section class="panel activists-rating-panel">
+            <div class="activists-section-head">
+              <h2 class="activists-section-title">Рейтинг исполнителей</h2>
+              <p class="panel-subhint activists-section-hint">
+                Строка кликабельна — откроется карточка человека ниже. «Зачтено задач» — одобренные отчёты; «Доля одобрений» — approved среди всех отчётов исполнителя.
+              </p>
+            </div>
+            <div class="table-wrap activists-table-wrap">
+              <table class="activists-rating-table">
+                <thead>
+                  <tr>
+                    <th scope="col">№</th>
+                    <th scope="col">Исполнитель</th>
+                    <th scope="col"><abbr title="Число зачтённых отчётов">Зачтено</abbr></th>
+                    <th scope="col"><abbr title="Доля одобренных отчётов среди всех отправленных">Одобр. %</abbr></th>
+                    <th scope="col"><abbr title="Сумма зачтённых единиц (штук/подъездов и т.п.)">Объём</abbr></th>
+                    <th scope="col"><abbr title="Оценка выплат по зачтённым отчётам">Выплаты</abbr></th>
+                    <th scope="col"><abbr title="Сводный балл для сортировки">Баллы</abbr></th>
+                  </tr>
+                </thead>
+                <tbody id="users-rating-body"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="activists-profiles-wrap">
+            <div class="activists-section-head">
+              <h2 class="activists-section-title">Карточки профилей</h2>
+              <p class="panel-subhint activists-section-hint">
+                Основное всегда на виду; фото документа и полный блок контактов — внутри раскрывающегося блока.
+              </p>
+            </div>
+            <p id="activists-empty-state" class="activists-empty panel-subhint" hidden role="status">
+              Никто не подходит под фильтр или поиск — измените условия.
+            </p>
+            <div class="user-grid activists-profile-grid" id="users-list"></div>
+          </section>
+        </section>
+
+        <section id="view-checks" class="view">
+          <header class="topbar checks-topbar">
+            <div class="checks-intro">
+              <h1>Проверки</h1>
+              <p class="panel-subhint checks-intro-text">
+                Отчёты со статусом «На модерации»: зачесть или отклонить — если есть права модератора. Есть сводка и фильтры списка.
+              </p>
+            </div>
+            <div class="checks-toolbar">
+              <label class="checks-field">
+                <span class="checks-field-label">Поиск в очереди</span>
+                <input
+                  id="checks-queue-search"
+                  type="search"
+                  autocomplete="off"
+                  placeholder="ID отчёта, исполнитель, смена, тип…"
+                />
+              </label>
+              <label class="checks-field">
+                <span class="checks-field-label">Тип задания</span>
+                <select id="checks-queue-type-filter">
+                  <option value="all">Все типы</option>
+                </select>
+              </label>
+              <label class="checks-field checks-field-checkbox">
+                <input type="checkbox" id="checks-queue-suspicious-only" />
+                <span>Только подозрительные</span>
+              </label>
+            </div>
+          </header>
+
+          <section class="panel checks-stats-panel">
+            <div class="checks-section-head">
+              <h2 class="checks-section-title">Сводка и сигналы</h2>
+              <p class="panel-subhint checks-section-hint">
+                Цифры ниже — по всем отчётам в системе. Очередь внизу — только статус «На модерации», до 30 записей по времени подачи.
+              </p>
+            </div>
+            <div class="grid-two checks-summary-grid">
+              <article class="panel checks-inner-panel">
+                <h3 class="checks-subheading">Показатели</h3>
+                <p class="panel-subhint checks-kpi-hint">Нажмите на карточку — откроется очередь или журнал с фильтром</p>
+                <div class="tasks-kpis checks-summary-kpis" id="checks-kpis"></div>
+              </article>
+              <article class="panel checks-inner-panel">
+                <h3 class="checks-subheading">Риски и внимание</h3>
+                <div id="checks-risks" class="checks-risks-list"></div>
+              </article>
+            </div>
+          </section>
+
+          <section class="panel bottom checks-queue-panel">
+            <div class="checks-queue-head">
+              <h2 class="checks-section-title">Очередь модерации</h2>
+              <p class="panel-subhint checks-queue-hint">
+                Строки можно отфильтровать; кнопки модерации не мешают поиску. При наведении строка подсвечивается.
+              </p>
+            </div>
+            <p id="checks-queue-meta" class="checks-queue-meta panel-subhint" hidden aria-live="polite"></p>
+            <p id="checks-queue-empty-filter" class="checks-empty panel-subhint" hidden role="status">
+              Нет строк под текущий фильтр — измените поиск или условия.
+            </p>
+            <div class="table-wrap checks-table-wrap">
+              <table class="checks-queue-table">
+                <thead>
+                  <tr>
+                    <th scope="col"><abbr title="Краткий идентификатор отчёта">ID</abbr></th>
+                    <th scope="col">Исполнитель</th>
+                    <th scope="col">Смена</th>
+                    <th scope="col"><abbr title="Тип задачи по смене">Тип</abbr></th>
+                    <th scope="col"><abbr title="Заявлено исполнителем">Единиц</abbr></th>
+                    <th scope="col">Подано</th>
+                    <th scope="col" class="col-actions">Действия</th>
+                  </tr>
+                </thead>
+                <tbody id="checks-queue-body"></tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+        <dialog id="checks-worker-dialog" class="checks-worker-dialog">
+          <div class="checks-worker-dialog__inner">
+            <div class="checks-worker-dialog__head">
+              <h3 id="checks-worker-dialog-title">Задачи агитатора</h3>
+              <button type="button" class="tool-btn" id="checks-worker-dialog-close">Закрыть</button>
+            </div>
+            <div id="checks-worker-dialog-content" class="checks-worker-dialog__content"></div>
+          </div>
+        </dialog>
+
+        <section id="view-reports" class="view">
+          <header class="topbar">
+            <div>
+              <h1>Отчёты</h1>
+              <p class="panel-subhint">Журнал всех отчётов: фильтры по статусу, дате и типу задания</p>
+            </div>
+            <div class="reports-controls">
+              <input id="reports-search" type="search" placeholder="Поиск: исполнитель, смена, ID…" />
+              <select id="reports-status-filter">
+                <option value="all">Все статусы</option>
+                <option value="pending">На модерации</option>
+                <option value="approved">Зачтено</option>
+                <option value="rejected">Отклонено</option>
+              </select>
+              <input id="reports-date-filter" type="date" />
+              <select id="reports-type-filter">
+                <option value="all">Все типы</option>
+                <option value="picket">Пикет</option>
+                <option value="apm_distribution">Раздача АПМ</option>
+                <option value="mailbox_distribution">Раскидка по подъездам</option>
+                <option value="poster_pasting">Расклейка</option>
+                <option value="small_tasks">Малые дела</option>
+                <option value="contacts_collection">Сбор контактов</option>
+              </select>
+              <button id="reports-export-pdf" class="tool-btn">Экспорт PDF</button>
+            </div>
+          </header>
+          <section class="panel reports-summary-panel">
+            <div class="tasks-kpis reports-summary-kpis" id="reports-summary-kpis" aria-live="polite"></div>
+          </section>
+          <section class="panel">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ID отчёта</th>
+                    <th>Исполнитель</th>
+                    <th>Смена</th>
+                    <th>Заявлено</th>
+                    <th>Одобрено</th>
+                    <th>Статус</th>
+                    <th>Время</th>
+                    <th class="col-actions">Действия</th>
+                  </tr>
+                </thead>
+                <tbody id="reports-full-body"></tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+
+        <section id="view-planning" class="view">
+          <header class="topbar">
+            <div>
+              <h1>Планирование</h1>
+              <p class="panel-subhint">Поставьте планы по видам работ и выбирайте период: день, неделя или месяц</p>
+            </div>
+          </header>
+          <section class="panel planning-calendar-panel">
+            <div class="tasks-calendar-head">
+              <div>
+                <h3>Календарь планов</h3>
+                <p id="planning-calendar-caption" class="tasks-calendar-caption panel-subhint"></p>
+              </div>
+              <div class="calendar-nav" role="group" aria-label="Листание календаря планов">
+                <button type="button" id="planning-cal-prev" class="tool-btn" aria-label="Предыдущая неделя">←</button>
+                <button type="button" id="planning-cal-next" class="tool-btn" aria-label="Следующая неделя">→</button>
+              </div>
+            </div>
+            <div class="tasks-calendar-strip" id="planning-calendar-strip"></div>
+          </section>
+          <section class="panel planning-panel">
+            <form id="planning-form" class="task-form planning-form">
+              <label>Город
+                <select id="planning-city-select">
+                  <option value="all">Вся область</option>
+                </select>
+              </label>
+              <label>Период планирования
+                <select id="planning-period-select">
+                  <option value="day">День</option>
+                  <option value="week">Неделя</option>
+                  <option value="month">Месяц</option>
+                </select>
+              </label>
+              <label>Пикеты
+                <input id="plan-target-picket" type="number" min="0" step="1" value="0" />
+              </label>
+              <label>Расклейка
+                <input id="plan-target-poster" type="number" min="0" step="1" value="0" />
+              </label>
+              <label>Раздача АПМ
+                <input id="plan-target-apm" type="number" min="0" step="1" value="0" />
+              </label>
+              <label>Раскидка по подъездам
+                <input id="plan-target-mailbox" type="number" min="0" step="1" value="0" />
+              </label>
+              <label>Малые дела
+                <input id="plan-target-small" type="number" min="0" step="1" value="0" />
+              </label>
+              <label>Сбор контактов
+                <input id="plan-target-contacts" type="number" min="0" step="1" value="0" />
+              </label>
+              <button type="submit" class="submit-btn">Сохранить планы</button>
+              <div id="planning-status" class="form-message" role="status"></div>
+            </form>
+            <div id="planning-summary" class="builder-stats" aria-live="polite"></div>
+          </section>
+        </section>
+
+        <section id="view-messages" class="view">
+          <header class="topbar support-topbar">
+            <div class="support-intro">
+              <h1>Поддержка</h1>
+              <p class="panel-subhint support-intro-text">
+                Связь исполнителей с штабом по заданиям и точкам. Исполнитель видит свой диалог; администратор, модератор и оператор — все обращения и выбирают тред для ответа.
+              </p>
+            </div>
+          </header>
+
+          <div class="support-chat-layout">
+            <aside id="support-thread-aside" class="support-thread-aside panel" hidden>
+              <div class="support-aside-head">
+                <h2 class="support-aside-title">Обращения исполнителей</h2>
+                <p class="panel-subhint support-aside-hint">Выберите человека — справа история переписки.</p>
+              </div>
+              <ul id="support-thread-list" class="support-thread-list"></ul>
+            </aside>
+
+            <section class="support-chat-main panel">
+              <div class="support-chat-toolbar">
+                <div id="support-chat-context" class="support-chat-context"></div>
+                <button type="button" id="support-chat-refresh" class="tool-btn">Обновить</button>
+              </div>
+
+              <div id="support-chat-feed" class="support-chat-feed" aria-live="polite"></div>
+
+              <div class="support-compose panel-inner">
+                <p class="support-quick-label">Быстрая метка в текст (можно править перед отправкой):</p>
+                <div class="support-quick-row">
+                  <button type="button" class="support-chip" data-support-prefix="[Вопрос по заданию] ">
+                    Вопрос по заданию
+                  </button>
+                  <button type="button" class="support-chip" data-support-prefix="[Ошибка / сбой] ">
+                    Ошибка или сбой
+                  </button>
+                  <button type="button" class="support-chip" data-support-prefix="[Проблема на точке] ">
+                    Проблема на точке
+                  </button>
+                  <button type="button" class="support-chip" data-support-prefix="[Нужна выплата / документ] ">
+                    Выплата / документы
+                  </button>
+                </div>
+                <label class="support-field">
+                  <span>Сообщение</span>
+                  <textarea
+                    id="support-chat-input"
+                    rows="4"
+                    maxlength="8000"
+                    placeholder="Опишите ситуацию кратко: что делали, что пошло не так, номер смены или точки, если есть."
+                  ></textarea>
+                </label>
+                <div class="support-compose-actions">
+                  <button type="button" id="support-chat-send" class="support-send-btn">Отправить</button>
+                  <span id="support-chat-hint" class="panel-subhint">Enter — новая строка; Ctrl/⌘ + Enter — отправить.</span>
+                  <span id="support-chat-status" class="support-chat-status panel-subhint" role="status"></span>
+                </div>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <section id="view-org-users" class="view">
+          <header class="topbar">
+            <div>
+              <h1>Пользователи организации</h1>
+              <p class="panel-subhint">Учётные записи входа в систему (данные приходят с сервера)</p>
+            </div>
+          </header>
+          <section class="panel">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>ФИО</th>
+                    <th>Роль</th>
+                    <th>Город</th>
+                    <th>Статус</th>
+                  </tr>
+                </thead>
+                <tbody id="org-users-body"></tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+
+        <section id="view-org-roles" class="view">
+          <header class="topbar">
+            <div>
+              <h1>Роли и доступ</h1>
+              <p class="panel-subhint">Наборы прав: какие разделы доступны каждой роли</p>
+            </div>
+          </header>
+          <section class="panel settings-grid" id="org-roles-body"></section>
+        </section>
+
+        <section id="view-org-directories" class="view">
+          <header class="topbar">
+            <div>
+              <h1>Справочники</h1>
+              <p class="panel-subhint">Подписи типов заданий и статусов отчётов — как в интерфейсе</p>
+            </div>
+          </header>
+          <section class="grid-two">
+            <article class="panel">
+              <h3>Типы задач</h3>
+              <div id="dir-task-types" class="map-explain-list"></div>
+            </article>
+            <article class="panel">
+              <h3>Статусы отчётов</h3>
+              <div id="dir-report-statuses" class="map-explain-list"></div>
+            </article>
+          </section>
+        </section>
+
+      </main>
+    </div>
+
+    <dialog id="shortcuts-dialog" class="shortcuts-dialog">
+      <div class="shortcuts-dialog-inner">
+        <h2 class="shortcuts-title">Горячие клавиши</h2>
+        <ul class="shortcuts-list">
+          <li><kbd>R</kbd> — обновить данные (если курсор не в поле ввода)</li>
+          <li><kbd>?</kbd> — открыть эту справку</li>
+          <li><kbd>Esc</kbd> — закрыть окно</li>
+        </ul>
+        <p class="shortcuts-note">
+          Период <strong>День / Неделя / Месяц</strong> меняет KPI, таблицы и графики без повторной загрузки. Выбор сохраняется в браузере и в адресе:
+          <code class="shortcuts-code">?period=day</code> · <code class="shortcuts-code">week</code> ·
+          <code class="shortcuts-code">month</code>.
+        </p>
+        <button type="button" class="tool-btn" id="shortcuts-close">Закрыть</button>
+      </div>
+    </dialog>
+
+    <div id="toast" class="toast" role="status"></div>
+
+    <script
+      src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+      integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+      crossorigin=""
+    ></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+    <script src="/app.js"></script>
+  </body>
+</html>
